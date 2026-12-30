@@ -23,6 +23,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.SulfurCube;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -181,11 +182,9 @@ public class InteractListener implements Listener {
             }
             return;
         } else if (itemStack.getType() == Material.BUCKET) {
-            switch (entity.getType()) {
-                case SULFUR_CUBE -> {
-                    if (stackedEntity.getStackSize() != 1)
-                        ThreadUtils.runSync(stackedEntity::decreaseStackSize);
-                }
+            if (entity.getType().name().equals("SULFUR_CUBE")) {
+                if (stackedEntity.getStackSize() != 1 && ((SulfurCube) entity).getSize() > 1)
+                    ThreadUtils.runSync(stackedEntity::decreaseStackSize);
             }
         }
 
