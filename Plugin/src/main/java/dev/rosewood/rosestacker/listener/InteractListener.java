@@ -174,12 +174,19 @@ public class InteractListener implements Listener {
             return;
         } else if (itemStack.getType() == Material.WATER_BUCKET) {
             switch (entity.getType()) {
-                case COD, SALMON, PUFFERFISH, TROPICAL_FISH, AXOLOTL, TADPOLE, SULFUR_CUBE -> {
+                case COD, SALMON, PUFFERFISH, TROPICAL_FISH, AXOLOTL, TADPOLE -> {
                     if (stackedEntity.getStackSize() != 1)
                         ThreadUtils.runSync(stackedEntity::decreaseStackSize);
                 }
             }
             return;
+        } else if (itemStack.getType() == Material.BUCKET) {
+            switch (entity.getType()) {
+                case SULFUR_CUBE -> {
+                    if (stackedEntity.getStackSize() != 1)
+                        ThreadUtils.runSync(stackedEntity::decreaseStackSize);
+                }
+            }
         }
 
         if (this.spawnEntities(entity, entity.getLocation(), itemStack)) {
