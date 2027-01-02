@@ -2,9 +2,11 @@ package dev.rosewood.rosestacker.utils;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
+import dev.frankheijden.insights.api.objects.chunk.ChunkLocation;
 import dev.rosewood.rosegarden.utils.NMSUtil;
 import dev.rosewood.rosestacker.RoseStacker;
 import dev.rosewood.rosestacker.nms.NMSAdapter;
+import io.papermc.paper.loot.LootContextKeys;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,6 +19,9 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Bat;
 import org.bukkit.entity.Blaze;
@@ -55,42 +60,63 @@ public final class EntityUtils {
      * @return The loot
      */
     public static Collection<ItemStack> getEntityLoot(LivingEntity entity, Player killer, Location lootedLocation) {
-        if (entity instanceof Lootable lootable) {
-            if (lootable.getLootTable() == null)
-                return Set.of();
-
-            LootContext lootContext = new LootContext.Builder(lootedLocation)
-                    .lootedEntity(entity)
-                    .killer(killer)
-                    .build();
-
-            return lootable.getLootTable().populateLoot(RANDOM, lootContext);
-        }
-
-        return Set.of();
+        return getEntityLoot(entity, killer, lootedLocation, null);
     }
 
     /**
-     * Get loot for a given entity with a looting modifier
+     * Get loot for a given entity
      *
      * @param entity The entity to drop loot for
      * @param killer The player who is killing that entity
      * @param lootedLocation The location the entity is being looted at
-     * @param lootingModifier The looting modifier to use
+     * @param lootingModifier The level for looting
+     * @return The loot
+     * @deprecated Use {@link #getEntityLoot(LivingEntity, Player, Location, ItemStack)} instead using a tool with the looting enchantment. This method does not use the lootingModifier parameter at all anymore.
+     */
+    @Deprecated(forRemoval = true)
+    public static Collection<ItemStack> getEntityLoot(LivingEntity entity, Player killer, Location lootedLocation, int lootingModifier) {
+        return getEntityLoot(entity, killer, lootedLocation, null);
+    }
+
+    /**
+     * Get loot for a given entity
+     *
+     * @param entity The entity to drop loot for
+     * @param killer The player who is killing that entity
+     * @param lootedLocation The location the entity is being looted at
+     * @param lootingToolOverride The tool to use for looting
      * @return The loot
      */
-    public static Collection<ItemStack> getEntityLoot(LivingEntity entity, Player killer, Location lootedLocation, int lootingModifier) {
+    public static Collection<ItemStack> getEntityLoot(LivingEntity entity, Player killer, Location lootedLocation, ItemStack lootingToolOverride) {
         if (entity instanceof Lootable lootable) {
             if (lootable.getLootTable() == null)
                 return Set.of();
 
-            LootContext lootContext = new LootContext.Builder(lootedLocation)
-                    .lootedEntity(entity)
-                    .killer(killer)
-                    .lootingModifier(lootingModifier)
-                    .build();
+            if (NMSUtil.isPaper() && (NMSUtil.getVersionNumber() > 26 || (NMSUtil.getVersionNumber() == 26 && NMSUtil.getMinorVersionNumber() >= 4))) {
+                LootContext.Builder builder = LootContext.builder(lootedLocation.getWorld())
+                        .with(LootContextKeys.THIS_ENTITY, entity)
+                        .with(LootContextKeys.ORIGIN, entity.getLocation());
 
-            return lootable.getLootTable().populateLoot(RANDOM, lootContext);
+                if (killer != null) {
+                    builder.with(LootContextKeys.ATTACKING_ENTITY, killer)
+                            .with(LootContextKeys.DAMAGE_SOURCE, DamageSource.builder(DamageType.PLAYER_ATTACK)
+                                    .withCausingEntity(killer)
+                                    .withDirectEntity(killer)
+                                    .build())
+                            .with(LootContextKeys.LAST_DAMAGE_PLAYER, killer)
+                            .with(LootContextKeys.TOOL, lootingToolOverride != null ? lootingToolOverride : killer.getActiveItem());
+                } else {
+                    builder.with(LootContextKeys.DAMAGE_SOURCE, DamageSource.builder(DamageType.GENERIC).build());
+                }
+                return lootable.getLootTable().populateLoot(builder.build());
+            } else {
+                LootContext lootContext = new LootContext.Builder(lootedLocation)
+                        .lootedEntity(entity)
+                        .killer(killer)
+                        .lootingModifier(lootingToolOverride != null ? lootingToolOverride.getEnchantmentLevel(Enchantment.LOOTING) : 0)
+                        .build();
+                return lootable.getLootTable().populateLoot(RANDOM, lootContext);
+            }
         }
 
         return Set.of();

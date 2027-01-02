@@ -33,6 +33,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.CreatureSpawner;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
@@ -718,10 +719,10 @@ public final class RoseStackerAPI {
      * @param stackedEntity the StackedEntity
      * @param count The number of entities in the stack to drop items for
      * @param includeMainEntity Whether to include the main entity in the drops, contributes towards the count
-     * @param lootingModifier The looting modifier
+     * @param lootingToolOverride The looting tool override, nullable
      * @return the entity's drops
      */
-    public EntityDrops getStackedEntityLoot(@NotNull StackedEntity stackedEntity, int count, boolean includeMainEntity, int lootingModifier) {
+    public EntityDrops getStackedEntityLoot(@NotNull StackedEntity stackedEntity, int count, boolean includeMainEntity, ItemStack lootingToolOverride) {
         Objects.requireNonNull(stackedEntity);
         Preconditions.checkArgument(count > 0, "count must be greater than 0");
 
@@ -729,7 +730,37 @@ public final class RoseStackerAPI {
                 count,
                 includeMainEntity,
                 EntityUtils.getApproximateExperience(stackedEntity.getEntity()),
-                lootingModifier
+                lootingToolOverride
+        );
+    }
+
+    /**
+     * Gets an entity's loot as if some entities were killed.
+     * Allows specifying a looting value to override the killer value.
+     * Note: The drops returned by {@link EntityDrops#getDrops()} can contain ItemStacks larger than 64.
+     *       If you want to count all items, see {@link ItemUtils#reduceItemsByCounts(Collection)}.
+     *       Also see {@link ItemUtils#splitItemStack(ItemStack, int)} to split the items by their max stack size.
+     *
+     * @param stackedEntity the StackedEntity
+     * @param count The number of entities in the stack to drop items for
+     * @param includeMainEntity Whether to include the main entity in the drops, contributes towards the count
+     * @param lootingModifier The looting modifier
+     * @return the entity's drops
+     * @deprecated You can no longer set a looting modifier as an integer. See {@link #getStackedEntityLoot(StackedEntity, int, boolean, ItemStack)}
+     */
+    @Deprecated(forRemoval = true)
+    public EntityDrops getStackedEntityLoot(@NotNull StackedEntity stackedEntity, int count, boolean includeMainEntity, int lootingModifier) {
+        Objects.requireNonNull(stackedEntity);
+        Preconditions.checkArgument(count > 0, "count must be greater than 0");
+
+        ItemStack lootingTool = new ItemStack(Material.DIAMOND_SWORD);
+        lootingTool.addEnchantment(Enchantment.LOOTING, lootingModifier);
+
+        return stackedEntity.calculateEntityDrops(
+                count,
+                includeMainEntity,
+                EntityUtils.getApproximateExperience(stackedEntity.getEntity()),
+                lootingTool
         );
     }
 

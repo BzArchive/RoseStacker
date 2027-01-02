@@ -337,12 +337,12 @@ public class StackedEntity extends Stack<EntityStackSettings> implements Compara
      * @param count The number of entities to drop items for
      * @param includeMainEntity Whether to include the main entity in the calculation
      * @param entityExpValue The exp value of the entity
-     * @param lootingModifier The looting modifier, nullable
+     * @param lootingToolOverride The looting tool override, nullable
      * @return The calculated entity drops
      */
     @ApiStatus.Internal
-    public EntityDrops calculateEntityDrops(int count, boolean includeMainEntity, int entityExpValue, Integer lootingModifier) {
-        return this.calculateEntityDrops(count, includeMainEntity, entityExpValue, lootingModifier, null, null, null, null);
+    public EntityDrops calculateEntityDrops(int count, boolean includeMainEntity, int entityExpValue, ItemStack lootingToolOverride) {
+        return this.calculateEntityDrops(count, includeMainEntity, entityExpValue, lootingToolOverride, null, null, null, null);
     }
 
     /**
@@ -350,13 +350,13 @@ public class StackedEntity extends Stack<EntityStackSettings> implements Compara
      *
      * @param internalEntities The entities to calculate drops for, unapproximated
      * @param entityExpValue The exp value of the entity
-     * @param lootingModifier The looting modifier, nullable, defaults to the killer's looting value
+     * @param lootingToolOverride The looting tool override, nullable
      * @param mainEntity The main entity to use for loot calculations, primarily used to copy entity properties such as the killer, nullable, defaults to the stack entity
      * @param mainEntityDrops The main entity drops to include in the loot calculations, nullable
      * @return The calculated entity drops
      */
     @ApiStatus.Internal
-    public EntityDrops calculateEntityDrops(Collection<EntityDataEntry> internalEntities, int entityExpValue, Integer lootingModifier,
+    public EntityDrops calculateEntityDrops(Collection<EntityDataEntry> internalEntities, int entityExpValue, ItemStack lootingToolOverride,
                                             LivingEntity mainEntity, EntityDrops mainEntityDrops,
                                             Integer originalStackSize, Integer entityKillCount) {
         // Cache the current entity just in case it somehow changes while we are processing the loot
@@ -380,7 +380,7 @@ public class StackedEntity extends Stack<EntityStackSettings> implements Compara
             finalEntities.addAll(internalEntities.stream().map(x -> x.createEntity(location, false, type)).toList());
         }
 
-        return this.calculateEntityDrops(finalEntities, multiplier, entityExpValue, lootingModifier, mainEntity, mainEntityDrops, originalStackSize, entityKillCount);
+        return this.calculateEntityDrops(finalEntities, multiplier, entityExpValue, lootingToolOverride, mainEntity, mainEntityDrops, originalStackSize, entityKillCount);
     }
 
     /**
@@ -389,13 +389,13 @@ public class StackedEntity extends Stack<EntityStackSettings> implements Compara
      * @param count The number of entities to drop items for
      * @param includeMainEntity Whether to include the main entity in the calculation
      * @param entityExpValue The exp value of the entity
-     * @param lootingModifier The looting modifier, nullable, defaults to the killer's looting value
+     * @param lootingToolOverride The looting tool override, nullable
      * @param mainEntity The main entity to use for loot calculations, primarily used to copy entity properties such as the killer, nullable, defaults to the stack entity
      * @param mainEntityDrops The main entity drops to include in the loot calculations, nullable
      * @return The calculated entity drops
      */
     @ApiStatus.Internal
-    public EntityDrops calculateEntityDrops(int count, boolean includeMainEntity, int entityExpValue, Integer lootingModifier,
+    public EntityDrops calculateEntityDrops(int count, boolean includeMainEntity, int entityExpValue, ItemStack lootingToolOverride,
                                             LivingEntity mainEntity, EntityDrops mainEntityDrops,
                                             Integer originalStackSize, Integer entityKillCount) {
         // Cache the current entity just in case it somehow changes while we are processing the loot
@@ -421,10 +421,10 @@ public class StackedEntity extends Stack<EntityStackSettings> implements Compara
             this.stackedEntityDataStorage.forEachCapped(count, finalEntities::add);
         }
 
-        return this.calculateEntityDrops(finalEntities, multiplier, entityExpValue, lootingModifier, mainEntity, mainEntityDrops, originalStackSize, entityKillCount);
+        return this.calculateEntityDrops(finalEntities, multiplier, entityExpValue, lootingToolOverride, mainEntity, mainEntityDrops, originalStackSize, entityKillCount);
     }
 
-    private EntityDrops calculateEntityDrops(List<LivingEntity> stackEntities, double multiplier, int entityExpValue, Integer lootingModifier,
+    private EntityDrops calculateEntityDrops(List<LivingEntity> stackEntities, double multiplier, int entityExpValue, ItemStack lootingToolOverride,
                                              LivingEntity mainEntity, EntityDrops mainEntityDrops, Integer originalStackSize, Integer entityKillCount) {
         if (originalStackSize == null)
             originalStackSize = this.getStackSize();
@@ -487,8 +487,8 @@ public class StackedEntity extends Stack<EntityStackSettings> implements Compara
                 if (isBaby) {
                     entityItems = new ArrayList<>();
                 } else {
-                    if (lootingModifier != null) {
-                        entityItems = new ArrayList<>(EntityUtils.getEntityLoot(entity, killer, location, lootingModifier));
+                    if (lootingToolOverride != null) {
+                        entityItems = new ArrayList<>(EntityUtils.getEntityLoot(entity, killer, location, lootingToolOverride));
                     } else {
                         entityItems = new ArrayList<>(EntityUtils.getEntityLoot(entity, killer, location));
                     }
